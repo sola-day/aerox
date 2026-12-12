@@ -1097,6 +1097,7 @@ defmodule Aerox.ATProto.MST do
   def verify_structure(bs, node) do
     case run(fn -> verify!(bs, node, nil, nil) end) do
       {:ok, :ok} -> :ok
+      {:ok, {:ok, _last_key}} -> :ok
       {:ok, {:error, _} = e} -> e
       error -> error
     end
@@ -1134,10 +1135,6 @@ defmodule Aerox.ATProto.MST do
         else
           verify_entries(bs, entries, height, last_key, false)
         end
-    end
-    |> case do
-      {:ok, _} -> :ok
-      other -> other
     end
   end
 

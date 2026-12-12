@@ -82,4 +82,10 @@ defmodule Aerox.ATProto.CryptoGoldenTest do
     assert Base58.encode(<<0, 0, 1>>) == "112"
     assert {:error, :invalid_base58} = Base58.decode("0OIl")
   end
+
+  test "import rejects a 64-character key that is not hex with a clear error" do
+    assert_raise ArgumentError, ~r/64 hex characters or 32 raw bytes/, fn ->
+      Crypto.import(:k256, String.duplicate("z", 64))
+    end
+  end
 end

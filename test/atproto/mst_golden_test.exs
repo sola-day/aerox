@@ -180,4 +180,27 @@ defmodule Aerox.ATProto.MSTGoldenTest do
     assert {:ok, next} = MST.list(bs, MST.load(root), after: first, count: 2)
     assert Enum.all?(next, fn {k, _} -> k > first end)
   end
+
+  test "verify_structure checks key order across a subtree boundary" do
+    leaf = @leaf
+
+    keys =
+      for i <- 1..5000,
+          do: "app.bsky.feed.post/k#{String.pad_leading(Integer.to_string(i), 5, "0")}"
+
+    h1 = Enum.filter(keys, &(MST.leading_zeros(&1) == 1))
+    h0 = Enum.filter(keys, &(MST.leading_zeros(&1) == 0))
+    k1 = hd(h1)
+    mid = Enum.find(h0, &(&1 > k1))
+    k2 = Enum.find(h1, &(&1 > mid))
+    late = Enum.find(h0, &(&1 > k2))
+
+    node = fn sub_key ->
+      sub = %MST{entries: [{:leaf, sub_key, leaf}], cid: nil, layer: 0}
+      %MST{entries: [{:leaf, k1, leaf}, {:tree, sub}, {:leaf, k2, leaf}], cid: nil, layer: 1}
+    end
+
+    assert :ok = MST.verify_structure(Memory.new(), node.(mid))
+    assert {:error, :out_of_order_keys} = MST.verify_structure(Memory.new(), node.(late))
+  end
 end

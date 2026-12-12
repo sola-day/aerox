@@ -55,8 +55,12 @@ defmodule Aerox.ATProto.Crypto do
   @spec import(curve, binary) :: Keypair.t()
   def import(curve, <<hex::binary-size(64)>>) do
     case Base.decode16(hex, case: :mixed) do
-      {:ok, raw} -> from_private(curve, raw)
-      :error -> from_private(curve, hex)
+      {:ok, raw} ->
+        from_private(curve, raw)
+
+      :error ->
+        raise ArgumentError,
+              "private key must be 64 hex characters or 32 raw bytes; got 64 characters that are not hex"
     end
   end
 
